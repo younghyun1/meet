@@ -1,0 +1,54 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/younghyun1/meet"
+publish = false
+
+[workspace.dependencies]
+meet-audio = { path = "crates/meet-audio" }
+meet-capture = { path = "crates/meet-capture" }
+meet-engine = { path = "crates/meet-engine" }
+meet-transcript = { path = "crates/meet-transcript" }
+
+block2 = "0.6.2"
+clap = { version = "4.6.10", default-features = false, features = ["std", "derive", "env", "help", "usage", "error-context", "suggestions"] }
+dispatch2 = "0.3.1"
+objc2 = "0.6.5"
+objc2-av-foundation = { version = "0.3.2", default-features = false, features = ["std", "block2", "AVCaptureDevice", "AVMediaFormat"] }
+objc2-core-audio-types = { version = "0.3.2", default-features = false, features = ["std", "CoreAudioBaseTypes"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std"] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = ["std", "CGDirectDisplay", "CGWindow"] }
+objc2-core-media = { version = "0.3.2", default-features = false, features = ["std", "objc2", "objc2-core-audio-types", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMSync", "CMTime"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSArray", "NSError", "NSObject", "NSString"] }
+objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "dispatch2", "objc2-core-media", "SCShareableContent", "SCStream"] }
+serde = { version = "1.0.230", default-features = false, features = ["std", "derive"] }
+serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
+sha2 = { version = "0.11.3", default-features = false }
+signal-hook = { version = "0.4.7", default-features = false }
+tempfile = { version = "3.27.0", default-features = false }
+thiserror = { version = "2.0.27", default-features = false, features = ["std"] }
+tikv-jemallocator = { version = "0.8.0", default-features = false }
+time = { version = "0.3.55", default-features = false, features = ["std", "formatting", "local-offset", "macros"] }
+tracing = { version = "0.1.45", default-features = false, features = ["std", "release_max_level_info"] }
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["std", "fmt", "json", "env-filter", "time", "parking_lot"] }
+
+[workspace.lints.clippy]
+expect_used = "deny"
+panic = "deny"
+# House style writes out each failure path with `match` where it happens.
+question_mark = "allow"
+unwrap_used = "deny"
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+debug = false
+incremental = false
+strip = true
+lto = true
+panic = "unwind"

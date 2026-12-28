@@ -1,0 +1,26 @@
+[package]
+name = "meet"
+description = "Record video calls and transcribe them locally"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+meet-capture.workspace = true
+meet-engine.workspace = true
+meet-transcript.workspace = true
+signal-hook.workspace = true
+thiserror.workspace = true
+tikv-jemallocator.workspace = true
+time.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

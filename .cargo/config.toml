@@ -1,0 +1,19 @@
+[build]
+# build-std only applies when a target is named explicitly.
+target = "aarch64-apple-darwin"
+
+[target.aarch64-apple-darwin]
+# The binary is always built on the Mac that runs it, so native is safe. Do not copy the
+# result to an older chip: it may use instructions that chip lacks.
+rustflags = ["-C", "target-cpu=native"]
+
+[unstable]
+# Rebuild std so LTO and target-cpu reach it. Naming any feature drops std's defaults, so
+# panic-unwind has to be listed again.
+build-std = ["core", "alloc", "std", "panic_unwind"]
+build-std-features = ["backtrace", "panic-unwind"]
+
+[env]
+# ScreenCaptureKit gained microphone capture in macOS 15.
+MACOSX_DEPLOYMENT_TARGET = "15.0"
+CFLAGS_aarch64_apple_darwin = "-mcpu=native -O3"

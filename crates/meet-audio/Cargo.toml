@@ -1,0 +1,17 @@
+[package]
+name = "meet-audio"
+description = "16-bit mono WAV reading, crash-tolerant writing and sample conversion"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

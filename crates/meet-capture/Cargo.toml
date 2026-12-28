@@ -1,0 +1,29 @@
+[package]
+name = "meet-capture"
+description = "Records system audio and the microphone through ScreenCaptureKit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+block2.workspace = true
+dispatch2.workspace = true
+meet-audio.workspace = true
+objc2.workspace = true
+objc2-av-foundation.workspace = true
+objc2-core-audio-types.workspace = true
+objc2-core-foundation.workspace = true
+objc2-core-graphics.workspace = true
+objc2-core-media.workspace = true
+objc2-foundation.workspace = true
+objc2-screen-capture-kit.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
