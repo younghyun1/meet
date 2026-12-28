@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand};
 
 /// Record video calls and transcribe them on this Mac.
 ///
@@ -67,17 +67,10 @@ pub struct RecordArgs {
 /// Transcription options.
 #[derive(Debug, Clone, clap::Args)]
 pub struct TranscribeArgs {
-    /// Speech model [default: parakeet, or cohere if another option needs it].
-    #[arg(long, short, value_enum)]
-    pub model: Option<ModelArg>,
-    /// Shorthand for --model cohere: fewer errors, about three times the time.
-    #[arg(long, short, conflicts_with = "model")]
-    pub accurate: bool,
-    /// Spoken language as a two-letter code, or auto. Languages that Parakeet lacks, such as
-    /// ko, ja and zh, select Cohere; without this option they are not recognized.
+    /// Spoken language as a two-letter code, or auto to detect it.
     #[arg(long, short, env = "MEET_LANGUAGE", default_value = "auto", value_parser = language)]
     pub language: String,
-    /// Leave out fillers and false starts. Selects Cohere.
+    /// Leave out fillers and false starts.
     #[arg(long)]
     pub clean: bool,
     /// Several people share the microphone: label them separately instead of "Me".
@@ -86,30 +79,6 @@ pub struct TranscribeArgs {
     /// Print the transcript as well as saving it.
     #[arg(long, short)]
     pub print: bool,
-}
-
-impl TranscribeArgs {
-    /// Chooses the model: an explicit choice wins, then whatever the other options need.
-    pub fn model(&self) -> ModelArg {
-        /// Accepted languages that Parakeet does not know.
-        const COHERE_ONLY: [&str; 5] = ["ar", "ja", "ko", "vi", "zh"];
-        match self.model {
-            Some(model) => model,
-            None if self.accurate || self.clean || COHERE_ONLY.contains(&&*self.language) => {
-                ModelArg::Cohere
-            }
-            None => ModelArg::Parakeet,
-        }
-    }
-}
-
-/// Selectable models.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum ModelArg {
-    /// Cohere Transcribe 2.0: most accurate, 14 languages.
-    Cohere,
-    /// Parakeet Ultra: fastest, 25 European languages.
-    Parakeet,
 }
 
 fn minutes(value: &str) -> Result<Duration, String> {
@@ -137,7 +106,7 @@ fn language(value: &str) -> Result<String, String> {
 mod tests {
     use clap::{CommandFactory, Parser};
 
-    use super::{Args, Command, ModelArg};
+    use super::{Args, Command};
 
     #[test]
     fn definition_is_consistent() {
@@ -146,8 +115,8 @@ mod tests {
 
     #[test]
     fn accepts_options_with_and_without_a_command() {
-        let args = Args::try_parse_from(["meet", "--name", "standup", "--accurate"]);
-        assert!(matches!(args, Ok(a) if a.command.is_none() && a.transcribe.accurate));
+        let args = Args::try_parse_from(["meet", "--name", "standup", "--clean"]);
+        assert!(matches!(args, Ok(a) if a.command.is_none() && a.transcribe.clean));
         let args = Args::try_parse_from(["meet", "transcribe", "a.m4a", "-l", "ko"]);
         assert!(matches!(
             args,
@@ -156,26 +125,6 @@ mod tests {
                 ..
             })
         ));
-    }
-
-    #[test]
-    fn options_choose_a_model_that_supports_them() {
-        let model = |options: &[&str]| {
-            let args = ["meet"].iter().chain(options);
-            Args::try_parse_from(args)
-                .ok()
-                .map(|args| args.transcribe.model())
-        };
-        assert_eq!(model(&[]), Some(ModelArg::Parakeet));
-        assert_eq!(model(&["-l", "de"]), Some(ModelArg::Parakeet));
-        assert_eq!(model(&["-l", "ko"]), Some(ModelArg::Cohere));
-        assert_eq!(model(&["--clean"]), Some(ModelArg::Cohere));
-        assert_eq!(model(&["--accurate"]), Some(ModelArg::Cohere));
-        assert_eq!(
-            model(&["-l", "ko", "-m", "parakeet"]),
-            Some(ModelArg::Parakeet)
-        );
-        assert_eq!(model(&["--accurate", "-m", "parakeet"]), None);
     }
 
     #[test]

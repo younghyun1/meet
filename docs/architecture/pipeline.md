@@ -23,7 +23,7 @@ mic.wav ----> 16 kHz -> cancel echo (CPU) -> diarize (GPU) ----+
 
 - **Echo cancellation** uses the system track as the reference. Without it, a call played over loudspeakers appears twice: once as the other participants and once as "Me". Long recordings are split into parts processed in parallel, each starting 10 s early. The canceller adapts during those 10 s, and their output is discarded.
 - **Diarization** finds when each voice speaks. It runs on each track separately. The result decides which audio is recognized and, afterwards, who said each word.- **Packing** cuts the detected speech out of both tracks, with half a second around it, and places the pieces one after another in a single file. Word times are mapped back to the recording afterwards. A single file means that the recognizer is loaded once, and removing long silences matters because Cohere Transcribe drops sentences that follow them. The drawback of packing is that speech the diarizer misses is never transcribed.
-- **Recognition** uses Parakeet Ultra on the Neural Engine by default. Cohere Transcribe runs its encoder on the Neural Engine and its decoder on the CPU, and works on six 35-second windows of audio at once.
+- **Recognition** runs Cohere Transcribe 2.0 with its encoder on the Neural Engine and its decoder on the CPU, and works on six 35-second windows of audio at once.
 
 The placement of Cohere Transcribe was chosen by measurement, on a 17.5-minute meeting and an M4 Max. Word error rates were between 14.5% and 14.6% in every case. The first row is what `meet` uses. Times are for recognition alone, without conversion and diarization.
 

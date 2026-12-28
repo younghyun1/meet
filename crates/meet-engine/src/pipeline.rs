@@ -77,7 +77,7 @@ pub fn transcribe(
     // Only the piece list is needed from here on; an hour of audio is over 100 MB.
     timeline.samples = Vec::new();
 
-    let words = match recognize(install, &audio, &dir.join("words.json"), options) {
+    let words = match recognize(install, &audio, options) {
         Ok(words) => words,
         Err(error) => return Err(error),
     };

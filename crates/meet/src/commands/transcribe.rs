@@ -3,21 +3,16 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use meet_engine::{Installation, Model, Sources, TranscribeOptions};
+use meet_engine::{Installation, MODEL_NAME, Sources, TranscribeOptions};
 use meet_transcript::{Transcript, render_json, render_markdown, timestamp};
 
-use crate::args::{ModelArg, TranscribeArgs};
+use crate::args::TranscribeArgs;
 use crate::error::MeetError;
 use crate::session;
 
 /// Transcribes a recording directory or a media file and saves the result beside it.
 pub fn run(path: &Path, args: &TranscribeArgs) -> Result<(), MeetError> {
-    let model = match args.model() {
-        ModelArg::Parakeet => Model::Parakeet,
-        ModelArg::Cohere => Model::Cohere,
-    };
     let options = TranscribeOptions {
-        model,
         language: Some(args.language.clone()).filter(|language| language != "auto"),
         clean: args.clean,
         room: args.room,
@@ -40,7 +35,7 @@ pub fn run(path: &Path, args: &TranscribeArgs) -> Result<(), MeetError> {
         }
     };
 
-    eprintln!("Transcribing with {}", model.title());
+    eprintln!("Transcribing with {MODEL_NAME}");
     let started = Instant::now();
     let (turns, duration) = match meet_engine::transcribe(&install, sources, &options) {
         Ok(result) => result,
@@ -54,7 +49,7 @@ pub fn run(path: &Path, args: &TranscribeArgs) -> Result<(), MeetError> {
             .unwrap_or(path.as_os_str())
             .to_string_lossy()
             .into_owned(),
-        model: model.title().to_owned(),
+        model: MODEL_NAME.to_owned(),
         duration,
         turns,
     };

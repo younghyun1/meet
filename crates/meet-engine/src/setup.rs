@@ -8,7 +8,7 @@ use meet_audio::WavWriter;
 use crate::manifest::Manifest;
 use crate::process::{capture, interactive};
 use crate::tools::{MODEL_RATE, cancel_echo, diarize, recognize};
-use crate::{EngineError, Installation, Model, TranscribeOptions};
+use crate::{EngineError, Installation, TranscribeOptions};
 
 const REPOSITORY: &str = "https://github.com/FluidInference/FluidAudio.git";
 /// Tag to fetch. The commit below is what is trusted, since tags can move.
@@ -191,24 +191,10 @@ fn warm_up(install: &Installation) -> Result<(), EngineError> {
         Ok(_) => {}
         Err(error) => return Err(error),
     }
-    for model in [Model::Cohere, Model::Parakeet] {
-        let options = TranscribeOptions {
-            model,
-            language: None,
-            clean: false,
-            room: false,
-        };
-        match recognize(
-            install,
-            &silence,
-            &scratch.path().join("words.json"),
-            &options,
-        ) {
-            Ok(_) => {}
-            Err(error) => return Err(error),
-        }
+    match recognize(install, &silence, &TranscribeOptions::default()) {
+        Ok(_) => Ok(()),
+        Err(error) => Err(error),
     }
-    Ok(())
 }
 
 /// Two seconds of faint square wave: digital silence would be skipped, not processed.

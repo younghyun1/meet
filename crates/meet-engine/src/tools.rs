@@ -3,10 +3,10 @@
 use std::path::Path;
 use std::process::Command;
 
-use meet_transcript::{Segment, Word, parse_bracketed_words, parse_json_words, parse_rttm};
+use meet_transcript::{Segment, Word, parse_bracketed_words, parse_rttm};
 
 use crate::process::capture;
-use crate::{EngineError, Installation, Model, TranscribeOptions};
+use crate::{EngineError, Installation, TranscribeOptions};
 
 /// Rate every model in the pipeline works at.
 pub const MODEL_RATE: u32 = 16_000;
@@ -94,78 +94,42 @@ pub fn diarize(
     }
 }
 
-/// Recognizes speech. `report` is a scratch path for engines that answer in a file.
+/// Recognizes speech.
 pub fn recognize(
     install: &Installation,
     audio: &Path,
-    report: &Path,
     options: &TranscribeOptions,
 ) -> Result<Vec<Word>, EngineError> {
-    let engine = match install.engine() {
-        Ok(engine) => engine,
-        Err(error) => return Err(error),
+    let (engine, model) = match (install.engine(), install.installed_cohere_model()) {
+        (Ok(engine), Ok(model)) => (engine, model),
+        (Err(error), _) | (_, Err(error)) => return Err(error),
     };
     let mut command = Command::new(engine);
-    match options.model {
-        Model::Cohere => {
-            let model = match install.installed_cohere_model() {
-                Ok(model) => model,
-                Err(error) => return Err(error),
-            };
-            command
-                .arg("cohere-transcribe")
-                .arg(audio)
-                .args(["--model", "2.0", "--model-dir"])
-                .arg(model);
-            command.args(["--language", options.language.as_deref().unwrap_or("auto")]);
-            command.args([
-                "--transcript-mode",
-                if options.clean { "clean" } else { "verbatim" },
-            ]);
-            command.args([
-                "--timestamps",
-                "--skip-silent",
-                "--concurrency",
-                CONCURRENCY,
-            ]);
-            // Decoding on the CPU leaves the Neural Engine to the encoder. On an M4 Max that
-            // takes 13 s for a 17 min meeting, against 29 s with both on the Neural Engine
-            // and 25 s with the encoder on the GPU, which also needs over 25 GB of memory.
-            command.args([
-                "--encoder-compute-units",
-                "ane",
-                "--decoder-compute-units",
-                "cpu-only",
-            ]);
-            match capture(&mut command) {
-                Ok(stdout) => Ok(parse_bracketed_words(&String::from_utf8_lossy(&stdout))),
-                Err(error) => Err(error),
-            }
-        }
-        Model::Parakeet => {
-            command
-                .arg("transcribe")
-                .arg(audio)
-                .args(["--model-version", "ultra", "--output-json"])
-                .arg(report);
-            match capture(&mut command) {
-                Ok(_) => {}
-                Err(error) => return Err(error),
-            }
-            let json = match std::fs::read(report) {
-                Ok(json) => json,
-                Err(source) => {
-                    return Err(EngineError::Io {
-                        path: report.to_path_buf(),
-                        source,
-                    });
-                }
-            };
-            match parse_json_words(&json) {
-                Ok(words) => Ok(words),
-                Err(error) => Err(EngineError::Transcript(error)),
-            }
-        }
+    command.arg("cohere-transcribe").arg(audio);
+    command.args(["--model", "2.0", "--model-dir"]).arg(model);
+    command.args(["--language", options.language.as_deref().unwrap_or("auto")]);
+    command.args([
+        "--transcript-mode",
+        if options.clean { "clean" } else { "verbatim" },
+    ]);
+    command.args([
+        "--timestamps",
+        "--skip-silent",
+        "--concurrency",
+        CONCURRENCY,
+    ]);
+    // Decoding on the CPU leaves the Neural Engine to the encoder. On an M4 Max that takes
+    // 13 s for a 17 min meeting, against 29 s with both on the Neural Engine and 25 s with
+    // the encoder on the GPU, which also needs over 25 GB of memory.
+    command.args([
+        "--encoder-compute-units",
+        "ane",
+        "--decoder-compute-units",
+        "cpu-only",
+    ]);
+    match capture(&mut command) {
+        Ok(stdout) => Ok(parse_bracketed_words(&String::from_utf8_lossy(&stdout))),
+        Err(error) => Err(error),
     }
 }
 

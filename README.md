@@ -29,7 +29,7 @@ source meet/fish/functions/meet-install.fish
 meet-install
 ```
 
-This builds the program for the local processor, installs it to `~/.local/bin`, symlinks the fish functions into your fish configuration, and runs `meet setup`. Setup builds a pinned release of the speech engine, downloads 5 GB of models and runs each model once so that macOS compiles it for your chip. Expect the first run to take several minutes besides the download. Keep the checkout, since the fish functions are links into it, and run `meet-install` again after pulling changes. The engine and models are stored in `~/.local/share/meet`.
+This builds the program for the local processor, installs it to `~/.local/bin`, symlinks the fish functions into your fish configuration, and runs `meet setup`. Setup builds a pinned release of the speech engine, downloads 4.5 GB of models and runs each model once so that macOS compiles it for your chip. Expect the first run to take several minutes besides the download. Keep the checkout, since the fish functions are links into it, and run `meet-install` again after pulling changes. The engine and the speech model are stored in `~/.local/share/meet`, and the engine keeps its smaller models in `~/Library/Application Support/FluidAudio`.
 
 The first recording needs two permissions, both granted to your terminal application under System Settings > Privacy & Security: **Screen & System Audio Recording**, and **Microphone**. Restart the terminal after granting them.
 
@@ -45,11 +45,10 @@ The first recording needs two permissions, both granted to your terminal applica
 
 Recordings go to `~/Meetings/<date>_<time>_<name>/`, which holds `system.wav`, `mic.wav`, `transcript.md` and `transcript.json` (with word times). Set `MEET_DIR` to keep them elsewhere. An hour takes about 700 MB.
 
-`meet` accepts the options of both steps, and `--help` lists them. For transcription, the default model is Parakeet Ultra, and the main options are:
+`meet` accepts the options of both steps, and `--help` lists them. The main ones for transcription are:
 
-- `--accurate` uses Cohere Transcribe 2.0 instead of Parakeet Ultra. It makes somewhat fewer errors and takes about three times as long.
-- `--language ko` names the spoken language. It is **required for Arabic, Chinese, Japanese, Korean and Vietnamese**, which Parakeet does not know and would transcribe as nonsense; naming one of them selects Cohere. Set `MEET_LANGUAGE` to make a language the default.
-- `--clean` leaves out fillers and false starts, and also selects Cohere.
+- `--language ko` names the spoken language instead of detecting it. Set `MEET_LANGUAGE` to make a language the default.
+- `--clean` leaves out fillers and false starts.
 - `--room` labels several people sharing the microphone "Room 1", "Room 2" and so on instead of "Me".
 
 `MEET_LOG=info` logs the duration of each stage as JSON on stderr.
@@ -58,12 +57,11 @@ Recordings go to `~/Meetings/<date>_<time>_<name>/`, which holds `system.wav`, `
 
 | Role | Model | Runs on | License |
 |---|---|---|---|
-| Speech, default | [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml), 25 European languages | Neural Engine | CC BY 4.0 |
-| Speech, `--accurate` | [Cohere Transcribe 2.0](https://huggingface.co/FluidInference/cohere-transcribe-2.0-coreml), 14 languages | Neural Engine, CPU | Apache 2.0 |
+| Speech | [Cohere Transcribe 2.0](https://huggingface.co/FluidInference/cohere-transcribe-2.0-coreml), 14 languages | Neural Engine, CPU | Apache 2.0 |
 | Speakers | [Nemotron 3 Diarization](https://huggingface.co/FluidInference/nemotron-3-diarization-coreml), up to 8 voices per track | GPU | OpenMDW 1.1 |
 | Echo cancellation | [LocalVQE](https://huggingface.co/FluidInference/localvqe-coreml) | CPU | Apache 2.0 |
 
-[FluidAudio](https://github.com/FluidInference/FluidAudio) is the engine that runs all four. Cohere Transcribe covers Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese.
+[FluidAudio](https://github.com/FluidInference/FluidAudio) is the engine that runs all three. Cohere Transcribe covers Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish and Vietnamese.
 
 ## Measurements
 
@@ -71,11 +69,10 @@ On an M4 Max (32-core GPU, 36 GB), using meeting ES2004a of the [AMI corpus](htt
 
 | | Word error rate | Time |
 |---|---|---|
-| `meet`, Parakeet Ultra | 15.9% | 5.0 s |
-| `meet --accurate`, Cohere Transcribe 2.0 | 14.9% | 14.4 s |
+| `meet`, Cohere Transcribe 2.0 | 14.9% | 14.4 s |
 | whisper.cpp 1.9.6, large-v3-turbo, default settings, no speaker labels | 23.3% | 35.5 s |
 
-Recordings of calls also have a microphone track, which needs echo cancellation. With a synthetic one added to the same meeting (an echo of the meeting plus two spoken sentences), Parakeet took 16 s and Cohere 29 s.
+Recordings of calls also have a microphone track, which needs echo cancellation. With a synthetic one added to the same meeting (an echo of the meeting plus two spoken sentences), transcription took 29 s.
 
 ## Layout
 

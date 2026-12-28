@@ -15,7 +15,7 @@ mod timeline;
 mod tools;
 
 pub use error::EngineError;
-pub use options::{Model, TranscribeOptions};
+pub use options::{MODEL_NAME, TranscribeOptions};
 pub use paths::Installation;
 pub use pipeline::{Sources, transcribe};
 pub use setup::setup;

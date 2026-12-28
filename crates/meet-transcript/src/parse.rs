@@ -1,6 +1,4 @@
-//! Parsers for the speech engine's three output formats.
-
-use serde::Deserialize;
+//! Parsers for the speech engine's output formats.
 
 use crate::{Segment, TranscriptError, Word};
 
@@ -22,36 +20,6 @@ fn bracketed_word(line: &str) -> Option<Word> {
             text: text.trim().to_owned(),
         }),
         _ => None,
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct JsonOutput {
-    word_timings: Vec<JsonWord>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct JsonWord {
-    word: String,
-    start_time: f64,
-    end_time: f64,
-}
-
-/// Reads the `wordTimings` array of the engine's JSON report.
-pub fn parse_json_words(json: &[u8]) -> Result<Vec<Word>, TranscriptError> {
-    match serde_json::from_slice::<JsonOutput>(json) {
-        Ok(output) => Ok(output
-            .word_timings
-            .into_iter()
-            .map(|w| Word {
-                start: w.start_time,
-                end: w.end_time,
-                text: w.word,
-            })
-            .collect()),
-        Err(error) => Err(TranscriptError::Json(error)),
     }
 }
 
@@ -93,7 +61,7 @@ fn rttm_segment(line: &str) -> Option<Segment> {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_bracketed_words, parse_json_words, parse_rttm};
+    use super::{parse_bracketed_words, parse_rttm};
 
     #[test]
     fn keeps_only_timed_lines() {
@@ -103,14 +71,6 @@ mod tests {
         assert_eq!(words.len(), 2);
         assert_eq!(words[1].text, "there.");
         assert!((words[1].start - 61.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn reads_json_words() -> Result<(), crate::TranscriptError> {
-        let json = br#"{"text":"hi","wordTimings":[{"word":"hi","startTime":1.5,"endTime":2}]}"#;
-        assert_eq!(parse_json_words(json)?[0].text, "hi");
-        assert!(parse_json_words(b"{}").is_err());
-        Ok(())
     }
 
     #[test]
